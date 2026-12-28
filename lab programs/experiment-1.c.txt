@@ -1,0 +1,99 @@
+#include <stdio.h>
+#include <ctype.h>
+
+// Compute greatest common divisor using Euclidean algorithm
+int gcd(int a, int b) {
+    while (b != 0) {
+        int temp = b;
+        b = a % b;
+        a = temp;
+    }
+    return a;
+}
+
+// Compute modular multiplicative inverse of a mod m (returns -1 if none exists)
+int mod_inverse(int a, int m) {
+    a = ((a % m) + m) % m;
+    for (int x = 1; x < m; x++) {
+        if ((a * x) % m == 1) {
+            return x;
+        }
+    }
+    return -1;
+}
+
+// Encrypt text using Affine Caesar cipher: C = (a * p + b) mod 26
+void affine_encrypt(const char *plaintext, int a, int b, char *ciphertext) {
+    int i = 0;
+    while (plaintext[i] != '\0') {
+        char ch = plaintext[i];
+        if (isalpha((unsigned char)ch)) {
+            char base = isupper((unsigned char)ch) ? 'A' : 'a';
+            int p = ch - base;
+            int c = (a * p + b) % 26;
+            if (c < 0) c += 26;
+            ciphertext[i] = (char)(c + base);
+        } else {
+            ciphertext[i] = ch;
+        }
+        i++;
+    }
+    ciphertext[i] = '\0';
+}
+
+// Decrypt text using Affine Caesar cipher: P = a^(-1) * (C - b) mod 26
+void affine_decrypt(const char *ciphertext, int a, int b, char *plaintext) {
+    int a_inv = mod_inverse(a, 26);
+    int i = 0;
+    while (ciphertext[i] != '\0') {
+        char ch = ciphertext[i];
+        if (isalpha((unsigned char)ch)) {
+            char base = isupper((unsigned char)ch) ? 'A' : 'a';
+            int c = ch - base;
+            int p = (a_inv * (c - b)) % 26;
+            if (p < 0) p += 26;
+            plaintext[i] = (char)(p + base);
+        } else {
+            plaintext[i] = ch;
+        }
+        i++;
+    }
+    plaintext[i] = '\0';
+}
+
+int main(void) {
+    char plaintext[1024];
+    char ciphertext[1024];
+    char decrypted[1024];
+    int a, b;
+
+    printf("Enter plaintext: ");
+    if (!fgets(plaintext, sizeof(plaintext), stdin)) {
+        return 1;
+    }
+
+    printf("Enter key a (must be coprime with 26): ");
+    if (scanf("%d", &a) != 1) {
+        return 1;
+    }
+
+    printf("Enter key b: ");
+    if (scanf("%d", &b) != 1) {
+        return 1;
+    }
+
+    if (gcd(a, 26) != 1) {
+        printf("Error: a = %d is not coprime with 26. Cipher is not one-to-one.\n", a);
+        return 1;
+    }
+
+    b = ((b % 26) + 26) % 26;
+
+    affine_encrypt(plaintext, a, b, ciphertext);
+    affine_decrypt(ciphertext, a, b, decrypted);
+
+    printf("Ciphertext: %s", ciphertext);
+    printf("Decrypted:  %s", decrypted);
+
+    return 0;
+}
